@@ -55,7 +55,14 @@ The account's name, its public projects, and one number for each day of the last
 - The first year of a very busy member takes a while: about a minute for every 400 changes. The page fills up by itself.
 - When somebody connects two services, each day takes the busier one, never both together. Work that's in two places counts once.
 - At Forgejo, Gitea and Codeberg, private work included, a change counts on the day it's pushed to the main branch. Tags, other branches, issues, copies and mirrors don't count. A project that's pushed there for the first time counts as one, however much it brings along: that wasn't this day's work. So the number can be a little too low, but not too high. Two things it can't see: somebody else's project that a member keeps pushing to an ordinary one of theirs, and changes of an earlier day that are pushed again by force.
-- At Forgejo and Gitea, whoever has a key with "user: read" could also add a runner in that member's name, and a runner gets the code of the projects it works for. There's no smaller right. On a server of your own you can close that: let your web server refuse every address that begins with `/api/v1/user/actions/runners/registration-token`.
+- At Forgejo and Gitea, whoever has a key with "user: read" could also add a runner in that member's name, and a runner gets the code of the projects it works for. There's no smaller right. On a server of your own you can close that. In nginx:
+
+  ```nginx
+  location ~ ^/api/v1/user/actions/runners/registration-token { return 403; }
+  ```
+
+  Take it as it is: with `location =` a slash at the end gets around it.
+- Members can give a server they connected a name of their own. "Proven" stands beside it, so names that look like another service or somebody else's address are turned away. Your team sees the address and the name in the admin.
 - GitHub's search only knows the main branch of public projects. Work elsewhere doesn't count.
 - Somebody who uploads another person's code as their own gets "Made it" here, as they do there. Your team can take a code page off a profile.
 

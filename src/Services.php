@@ -75,6 +75,12 @@ final class Services
         }
     }
 
+    /** Whether a member may give it a name of their own. Everybody knows the others by the ones they have. */
+    public function nameable(string $key): bool
+    {
+        return isset($this->named()[$key]) && ! in_array($key, ['gitea.com', 'codeberg.org', 'gitlab.com', 'github.com'], true);
+    }
+
     /** @return array<string, Service> */
     public function all(): array
     {

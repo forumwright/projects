@@ -4,7 +4,7 @@
     $since = $code->readingSince();
     $busiest = $code->busiest();
     [$languages, $many] = $code->languages();
-    $versions = $code->versions(6);
+    $versions = $code->newest(6);
     $n30 = $code->versionsIn(30);
     $count = $code->projects->count();
     $each = $code->projects->countBy('account_id');
@@ -43,7 +43,7 @@
                     <div class="pj-langs"><div class="pj-donut" aria-hidden="true"><svg width="124" height="124" viewBox="0 0 124 124">@foreach ($languages as [$name, $part])@php $long = $round * $part / $sum; @endphp<circle cx="62" cy="62" r="53" style="--c: {{ Say::color($name) }}" stroke-dasharray="{{ round(max(1, $long - (count($languages) > 1 ? 3 : 0)), 1) }} {{ round($round, 1) }}" stroke-dashoffset="{{ round(-$at, 1) }}" transform="rotate(-90 62 62)" />@php $at += $long; @endphp @endforeach</svg><div><b>{{ $many }}</b>{{ trans_choice('projects::page.languages_word', $many) }}</div></div>
                         <ul>@foreach ($languages as [$name, $part])<li><i class="pj-dot" style="--c: {{ Say::color($name) }}" aria-hidden="true"></i><span>{{ $name ?? __('projects::page.other') }}</span><b>{{ $part === 0 ? '<1' : $part }}%</b></li>@endforeach</ul></div></section>@endif
                 <section class="fw-card pj-card" aria-labelledby="pj-where"><div class="pj-head"><h2 id="pj-where">{{ __('projects::page.where') }}</h2></div>
-                    <ul class="pj-list">@foreach ($code->accounts as $a)<li><span class="pj-sign" aria-hidden="true">{{ $a->at()->sign() }}</span><span class="pj-grow"><a href="{{ $a->at()->profile($a->name) }}" rel="nofollow ugc noopener" target="_blank"><b>{{ $a->at()->label() }}</b></a><small>{{ Say::many('page.where_line', $each[$a->id] ?? 0, ['name' => $a->name]) }}</small></span><span class="pj-chip is-ok"><x-fw::icon name="check" size="14" />{{ __('projects::page.proven') }}</span></li>@endforeach</ul>
+                    <ul class="pj-list">@foreach ($code->accounts as $a)<li><span class="pj-sign" aria-hidden="true">{{ $a->at()->sign() }}</span><span class="pj-grow"><a class="pj-place" href="{{ $a->at()->profile($a->name) }}"@if ($a->called !== null) title="{{ $a->at()->label() }}"@endif rel="nofollow ugc noopener" target="_blank"><b><bdi>{{ Say::place($a) }}</bdi></b></a><span class="pj-row"><small class="pj-grow">{{ Say::together(Say::many('page.where_line', $each[$a->id] ?? 0, ['name' => $a->name])) }}</small><span class="pj-chip is-ok"><x-fw::icon name="check" size="14" />{{ __('projects::page.proven') }}</span></span></span></li>@endforeach</ul>
                     @if ($looked !== null)<p class="pj-mu pj-small pj-foot">{{ __('projects::page.looked', ['when' => Say::seen($looked)]) }}</p>@endif</section>
             </aside>
         </div>

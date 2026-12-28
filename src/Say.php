@@ -4,6 +4,7 @@ namespace Forumwright\Projects;
 
 use Forumwright\Members\Zones;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Number;
 
 /** Days and numbers in the reader's own words. */
@@ -41,6 +42,20 @@ final class Say
     public static function seen(Carbon $at): string
     {
         return auth()->user() === null || $at->lt(now()->subDays(6)) ? $at->diffForHumans() : \Illuminate\Support\Str::lcfirst(self::when($at));
+    }
+
+    /** Where an account is: its member's own name for it, or the address, which only breaks behind a dot. Broken anywhere else it looks like two words. */
+    public static function place(Account $a): HtmlString
+    {
+        return new HtmlString($a->called !== null ? e($a->called) : str_replace('.', '.<wbr>', e($a->label())));
+    }
+
+    /** "ernestdefoe · 8 projects": when it needs two lines, the number stays with its word. */
+    public static function together(string $line): string
+    {
+        $at = strrpos($line, ' · ');
+
+        return $at === false ? $line : substr($line, 0, $at + 4).str_replace(' ', "\u{A0}", substr($line, $at + 4));
     }
 
     /** Each project has a color of its own: the first eight on a page never share one. */

@@ -48,6 +48,11 @@ final class Own extends Component
 
     public string $title = '';
 
+    /** The account whose server gets a name of its own. */
+    public ?int $calling = null;
+
+    public string $called = '';
+
     /** What's said after pressing something, once. */
     private ?string $said = null;
 
@@ -178,6 +183,22 @@ final class Own extends Component
     {
         $r = $this->projects()->whereKey($this->naming)->first();
         $r === null ?: $connect->count($this->me(), $r, '');
+    }
+
+    /** A server's address says little to people. */
+    public function nameServer(int $id, Services $services): void
+    {
+        $a = Connect::accounts($this->me())->find($id);
+        [$this->calling, $this->called] = $a !== null && $services->nameable($a->service) ? [$a->id, $a->called ?? ''] : [null, ''];
+        $this->resetErrorBag();
+    }
+
+    public function serverNamed(Connect $connect): void
+    {
+        $this->resetErrorBag();
+        $a = Connect::accounts($this->me())->find($this->calling);
+        $a === null ?: $connect->call($a, mb_substr($this->called, 0, 300));
+        $this->reset('calling', 'called');
     }
 
     /** @param  array<int, mixed>  $order  the numbers of what's shown, as they stand now */

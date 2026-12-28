@@ -57,6 +57,7 @@ return [
     'accounts' => [
         'title' => 'Connected accounts',
         'line' => ':name on :service · one project · :when|:name on :service · :n projects · :when',
+        'called' => 'they call it “:name”',
         'looked' => 'last look: :when',
         'never' => 'not looked at yet',
         'reading' => 'still being read',

@@ -17,6 +17,7 @@ return [
     'all_changes' => ':n change|:n changes',
     'year' => 'A year of work',
     'year_says' => 'One square for each day, darker where more was done.',
+    'six_months' => 'These are the newest six months.',
     'by_month' => 'By month',
     'so_far' => ':n change so far|:n changes so far',
     'so_far_word' => 'change so far|changes so far',

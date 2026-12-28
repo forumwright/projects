@@ -60,7 +60,7 @@ final readonly class Code
      *
      * @return list<array{project: Repository, name: string, at: Carbon}>
      */
-    public function versions(?int $most = null): array
+    public function versions(): array
     {
         $out = [];
         foreach ($this->projects->filter(self::theirs(...)) as $p) {
@@ -70,7 +70,22 @@ final readonly class Code
         }
         usort($out, fn (array $a, array $b): int => $b['at'] <=> $a['at']);
 
-        return $most === null ? $out : array_slice($out, 0, $most);
+        return $out;
+    }
+
+    /**
+     * One for each project, its newest: six rows are six projects, however often one of them brings something new.
+     *
+     * @return list<array{project: Repository, name: string, at: Carbon}>
+     */
+    public function newest(int $most): array
+    {
+        $out = [];
+        foreach ($this->versions() as $v) {
+            $out[$v['project']->id] ??= $v;
+        }
+
+        return array_slice(array_values($out), 0, $most);
     }
 
     /**

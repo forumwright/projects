@@ -94,6 +94,11 @@ return [
     'back' => 'Back',
     'line' => ':name · proven on :day',
     'line_key' => ':name · proven on :day · private work counts, as numbers',
+    'called' => [
+        'do' => 'Name :host',
+        'label' => 'Your own name for :host',
+        'help' => 'People see it instead of the address. The link still leads to :host, and the address shows when somebody points at the name. Empty means the address.',
+    ],
     'waits' => ':name · not proven yet',
     'disconnect' => 'Disconnect',
     'sure' => 'Disconnect :name? Everything we read from there is deleted right away, and it’s gone from your profile.',
@@ -119,6 +124,12 @@ return [
             'reads' => 'This key can read more than we need, such as your code, so we haven’t kept it. Make a new one with “user” on “Read”, and everything else on “No access”.',
             'shut' => ':service shows nothing without signing in, so we can’t look there. Use a key.',
             'other' => 'This key belongs to :name, not to :wanted.',
+        ],
+        'called' => [
+            'long' => 'That’s too long. :most letters fit.',
+            'signs' => 'Letters, numbers and simple punctuation, please, and one alphabet in a word.',
+            'known' => 'That looks like the name of another service. “Proven” stands beside it, so it has to be one that nobody can mix up.',
+            'address' => 'That looks like an address, and it isn’t the one of :host.',
         ],
         'work' => [
             'shape' => 'Type it as it stands in its address: owner/project.',

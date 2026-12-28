@@ -1,5 +1,12 @@
 # What changed
 
+## 0.1.2
+
+- Members can give a server they connected a name of their own, in their settings under Code. It shows instead of the address; the link still leads there, and the address shows when somebody points at the name. Names that look like another service or like somebody else's address are turned away, and GitHub, GitLab.com, Codeberg and Gitea.com keep their own
+- A long address on the code page breaks behind a dot, never inside a word
+- The year fits its card and doesn't scroll sideways anymore. Where there's little room, it shows the newest six months
+- "Newest versions" shows one row for each project, its newest
+
 ## 0.1.1
 
 - The year from a Forgejo, a Gitea or Codeberg counts changes now, as the one from GitHub does: what was pushed to main branches. Before, each tag, new branch and answer counted as well, and a day on which many projects were moved there looked like thousands of changes

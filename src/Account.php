@@ -21,6 +21,7 @@ use SensitiveParameter;
  * @property string|null $remote_id
  * @property string $name
  * @property string|null $claim
+ * @property string|null $called
  * @property string $state
  * @property string|null $stage
  * @property int $page
@@ -95,6 +96,12 @@ final class Account extends Model
     public function at(): Service
     {
         return app(Services::class)->get($this->service);
+    }
+
+    /** What the place is called on a page: the member's own name for it, or its address. The address is always beside it, as the link or in the title. */
+    public function label(): string
+    {
+        return $this->called ?? $this->at()->label();
     }
 
     /** For asking, with the member's key when there is one. */

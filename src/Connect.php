@@ -141,6 +141,24 @@ final class Connect
         return __('projects::own.gone_now');
     }
 
+    /** A name of their own for the server an account is at. An empty one brings the address back. */
+    public function call(Account $account, string $name): void
+    {
+        $name = Text::line($name, 4 * OwnName::MOST);
+        if (! $this->services->nameable($account->service)) {
+            return;
+        }
+        if ($name !== null && strcasecmp($name, $account->service) !== 0) {
+            $why = OwnName::why($name, $account->service);
+            if ($why !== null) {
+                throw self::no('called.'.$why, ['host' => $account->service, 'most' => (string) OwnName::MOST], 'called');
+            }
+        } else {
+            $name = null;
+        }
+        Account::query()->whereKey($account->id)->update(['called' => $name]);
+    }
+
     /**
      * A private project counts for one that's shown: only how much. They type its name, we find its number there, and the name is
      * forgotten again. An empty one ends it.
