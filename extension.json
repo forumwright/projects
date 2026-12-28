@@ -1,0 +1,10 @@
+{
+    "id": "forumwright-projects",
+    "name": "Projects",
+    "version": "0.1.0",
+    "description": "What members build, on their profile: a year of work, their projects, languages and newest versions, from GitHub, Forgejo, Gitea and Codeberg.",
+    "requires": { "forumwright": "^0.1.1" },
+    "autoload": { "Forumwright\\Projects\\": "src" },
+    "icon": "code",
+    "color": "#3547b8"
+}

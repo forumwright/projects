@@ -1,0 +1,2 @@
+@php $on = request()->routeIs('projects.own'); @endphp
+@if ($on || app(\Forumwright\Projects\Services::class)->open() !== [])<a href="{{ route('projects.own') }}" @if ($on) aria-current="page" @endif class="flex-auto whitespace-nowrap rounded-full px-3.5 py-2 text-center no-underline {{ $on ? 'bg-fw-text text-fw-surface' : 'text-fw-muted hover:text-fw-text' }}">{{ __('projects::page.tab') }}</a>@endif

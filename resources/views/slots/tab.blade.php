@@ -1,0 +1,1 @@
+<a href="{{ route('projects.of', $user->handle) }}" @if (request()->routeIs('projects.of')) aria-current="page" @endif class="whitespace-nowrap px-3 py-3.5 text-fw-muted no-underline hover:text-fw-text">{{ __('projects::page.tab') }} <span>{{ \Forumwright\Projects\Say::n($n) }}</span></a>

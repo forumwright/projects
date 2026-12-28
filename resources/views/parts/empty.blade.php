@@ -1,0 +1,4 @@
+@include('projects::parts.files')
+<section class="pj fw-card pj-card pj-empty" aria-labelledby="pj-empty"><div class="pj-grow"><span class="pj-ico"><x-fw::icon name="code" size="28" /></span><h2 id="pj-empty">{{ __('projects::page.empty.title') }}</h2><p class="pj-mu">{{ __('projects::page.empty.text') }}</p>
+    <div class="pj-row pj-do"><a class="fw-btn fw-btn-primary" href="{{ route('projects.own') }}"><x-fw::icon name="link" size="18" />{{ __('projects::page.empty.do') }}</a><form method="POST" action="{{ route('projects.no') }}">@csrf<button type="submit" class="fw-btn fw-btn-quiet">{{ __('projects::page.empty.no') }}</button></form></div></div>
+    <div class="pj-ghost" aria-hidden="true">@for ($i = 0; $i < 182; $i++)<i class="l{{ [0, 1, 0, 2, 0, 0, 1, 0, 0, 1, 0][($i * 7 + intdiv($i, 5)) % 11] }}"></i>@endfor</div></section>

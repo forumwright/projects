@@ -1,0 +1,7 @@
+{{-- Showing that an account is theirs without a key: their address here, on their profile there. --}}
+@php $short = preg_replace('~^https?://~', '', $member->address()); @endphp
+<p>{!! str_replace(':website', '<b>'.e(__('projects::own.two.website')).'</b>', e(__('projects::own.two.text', ['service' => $service]))) !!}</p>
+<div class="pj-address"><code dir="ltr">{!! str_replace('/code/', '/<wbr>code/', e($short)) !!}</code><button type="button" class="fw-btn fw-btn-ghost" data-pj-copy="{{ $member->address() }}" data-pj-done="{{ __('projects::own.two.copied') }}"><x-fw::icon name="copy" size="18" /><span data-pj-words aria-live="polite">{{ __('projects::own.two.copy') }}</span></button></div>
+@error('account')<p class="pj-bad" role="alert">{{ $message }}</p>@enderror
+<div class="pj-row pj-do"><button type="button" class="fw-btn {{ $first ? 'fw-btn-ghost' : 'fw-btn-primary' }}" wire:click="look" wire:loading.attr="disabled" wire:target="look" @disabled(! $on)><x-fw::icon name="search" size="18" /><span wire:loading.remove wire:target="look">{{ __('projects::own.two.look') }}</span><span wire:loading wire:target="look">{{ __('projects::own.two.looking') }}</span></button><a class="fw-btn fw-btn-quiet" href="{{ $at->profile($account->name) }}" target="_blank" rel="noopener"><x-fw::icon name="link" size="18" />{{ __('projects::own.two.open', ['service' => $service]) }}</a></div>
+<div class="pj-note"><x-fw::icon name="shield" size="20" /><p><b>{{ __('projects::own.two.note') }}</b> {{ __('projects::own.two.note_text') }}</p></div>

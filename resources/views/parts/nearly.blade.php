@@ -1,0 +1,2 @@
+@include('projects::parts.files')
+<section class="pj fw-card pj-card pj-trouble" aria-labelledby="pj-nearly"><span class="pj-ico"><x-fw::icon name="code" size="28" /></span><div class="pj-grow"><h2 id="pj-nearly">{{ __('projects::page.nearly.title') }}</h2><p class="pj-mu">{{ __('projects::page.nearly.text') }}</p></div><a class="fw-btn fw-btn-primary" href="{{ route('projects.own') }}">{{ __('projects::page.nearly.do') }}</a></section>

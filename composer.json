@@ -1,0 +1,49 @@
+{
+    "name": "forumwright/projects",
+    "description": "What members build, on their profile: a year of work, their projects, languages and newest versions, from GitHub, Forgejo, Gitea and Codeberg.",
+    "type": "forumwright-extension",
+    "license": "MIT",
+    "authors": [{ "name": "Forumwright" }],
+    "require": {
+        "php": "^8.3",
+        "ext-curl": "*",
+        "ext-intl": "*",
+        "ext-zlib": "*",
+        "forumwright/core": "^0.1.1"
+    },
+    "homepage": "https://forumwright.com",
+    "support": {
+        "issues": "https://community.forumwright.com/t/bugs",
+        "forum": "https://community.forumwright.com/",
+        "source": "https://github.com/forumwright/projects"
+    },
+    "autoload": {
+        "psr-4": { "Forumwright\\Projects\\": "src/" }
+    },
+    "extra": {
+        "forumwright": {
+            "name": "Projects",
+            "requires": "^0.1.1",
+            "icon": "code",
+            "color": "#3547b8",
+            "kind": "community",
+            "adds": [
+                "A code page for each member: a year of work, projects, languages, newest versions",
+                "A card with the same on their profile",
+                "Accounts that are proven: GitHub, Codeberg, and the Forgejo and Gitea servers you name",
+                "Private work as a number and nothing more, for members who want that",
+                "Whether somebody made a project or helps with it, worked out and never typed in",
+                "Members pick what shows, sort it, and say who sees it",
+                "One permission: set up Projects"
+            ],
+            "data": [
+                "We keep the name of each account somebody connects, its public projects, and one number for each day of the last year. No emails, no words of commits, no pictures, no names of private projects.",
+                "A key a member adds can only read what they did. It's kept encrypted and goes only to its own server.",
+                "Members can download what’s theirs. Disconnecting deletes it right away, and so does erasing an account.",
+                "Your site asks these services by itself. Nothing about your members is sent, except for the account’s name in the question, and their key where they've added one."
+            ]
+        }
+    },
+    "minimum-stability": "alpha",
+    "prefer-stable": true
+}

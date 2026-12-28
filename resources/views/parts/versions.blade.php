@@ -1,0 +1,2 @@
+@php use Forumwright\Projects\Say; @endphp
+<ul class="pj-vers{{ ($two ?? false) ? ' is-two' : '' }}">@foreach ($list as $v)<li><span class="pj-mark" style="--c: {{ Say::mark($v['project']) }}" aria-hidden="true"><x-fw::icon name="tag" size="17" /></span><span class="pj-grow"><a href="{{ $v['project']->account->at()->url($v['project']->path) }}" rel="nofollow ugc noopener" target="_blank"><b><bdi>{{ $v['project']->name() }}</bdi></b></a><small>{{ Say::when($v['at']) }}</small></span><span class="pj-vnum"><bdi>{{ $v['name'] }}</bdi></span></li>@endforeach</ul>
