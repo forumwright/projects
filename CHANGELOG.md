@@ -1,5 +1,12 @@
 # What changed
 
+## 0.1.1
+
+- The year from a Forgejo, a Gitea or Codeberg counts changes now, as the one from GitHub does: what was pushed to main branches. Before, each tag, new branch and answer counted as well, and a day on which many projects were moved there looked like thousands of changes
+- A project that's pushed for the first time counts as one, however much it brings along. Copies, mirrors and changes that are pushed by force once more don't count
+- Accounts that are connected already are read again by themselves. Until that's done, the page says that it's still reading
+- A project whose part hasn't been looked at yet says "Still being read" instead of nothing
+
 ## 0.1.0
 
 The first version.

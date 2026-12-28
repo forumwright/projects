@@ -33,6 +33,8 @@ use SensitiveParameter;
  * @property string|null $work_to
  * @property string|null $work_from
  * @property bool $skipped
+ * @property string|null $feed
+ * @property string|null $counted
  * @property Carbon|null $gone_at
  * @property string|null $swept_on
  * @property int $elsewhere
@@ -62,6 +64,9 @@ final class Account extends Model
     public const WORK = 2;
 
     public const ALL = 4;
+
+    /** With a key it sees more than before: the whole year once more. */
+    public const YEAR = 8;
 
     protected $table = 'forumwright_projects_accounts';
 

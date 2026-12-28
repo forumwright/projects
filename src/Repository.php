@@ -35,6 +35,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $work_since
  * @property string|null $work
  * @property bool $work_done
+ * @property int $work_rule
  * @property-read Account $account
  */
 final class Repository extends Model
@@ -45,11 +46,14 @@ final class Repository extends Model
 
     public const COPY = 'copy';
 
+    /** Shown, but the service hasn't been asked yet how much of it is theirs. */
+    public const READING = 'reading';
+
     /** At most this many stand on somebody's page. */
     public const SHOWN = 24;
 
     /** No private project counts for it. */
-    public const NO_WORK = ['work_account' => null, 'work_id' => null, 'work_since' => null, 'work' => null, 'work_done' => false];
+    public const NO_WORK = ['work_account' => null, 'work_id' => null, 'work_since' => null, 'work' => null, 'work_done' => false, 'work_rule' => 0];
 
     protected $table = 'forumwright_projects_repositories';
 
@@ -59,7 +63,7 @@ final class Repository extends Model
 
     protected function casts(): array
     {
-        return ['languages' => 'array', 'versions' => 'array', 'own' => 'boolean', 'copy' => 'boolean', 'shown' => 'boolean', 'changes' => 'integer', 'place' => 'integer', 'pushed_at' => 'datetime', 'asked_at' => 'datetime', 'seen_at' => 'datetime', 'missing_at' => 'datetime', 'fails' => 'integer', 'work_account' => 'integer', 'work_done' => 'boolean'];
+        return ['languages' => 'array', 'versions' => 'array', 'own' => 'boolean', 'copy' => 'boolean', 'shown' => 'boolean', 'changes' => 'integer', 'place' => 'integer', 'pushed_at' => 'datetime', 'asked_at' => 'datetime', 'seen_at' => 'datetime', 'missing_at' => 'datetime', 'fails' => 'integer', 'work_account' => 'integer', 'work_done' => 'boolean', 'work_rule' => 'integer'];
     }
 
     /** @return BelongsTo<Account, $this> */
@@ -87,6 +91,6 @@ final class Repository extends Model
 
     public function part(): ?string
     {
-        return $this->own ? ($this->copy ? self::COPY : self::MADE) : $this->role;
+        return $this->own ? ($this->copy ? self::COPY : self::MADE) : ($this->role ?? ($this->shown && $this->asked_at === null ? self::READING : null));
     }
 }

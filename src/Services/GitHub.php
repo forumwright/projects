@@ -12,14 +12,14 @@ use Forumwright\Projects\Pace;
 use Forumwright\Projects\Person;
 use Forumwright\Projects\Renamed;
 use Forumwright\Projects\Round;
-use Forumwright\Projects\Service;
+use Forumwright\Projects\SearchesWork;
 use Forumwright\Projects\Text;
 use Forumwright\Projects\Wait;
 use Illuminate\Support\Carbon;
 use Throwable;
 
 /** GitHub, through its public API and without a key. Its web pages aren't read: that's against its rules. */
-final class GitHub implements Service
+final class GitHub implements SearchesWork
 {
     /** Questions an hour that stay for others on this address, such as Forumwright's own installs. */
     public const LEAVE = 25;
@@ -81,7 +81,7 @@ final class GitHub implements Service
         return $this;
     }
 
-    public function wholeYear(): bool
+    public function unlimited(): bool
     {
         return false;
     }
@@ -155,7 +155,7 @@ final class GitHub implements Service
      * the second, so the next run begins exactly where this one ends. The last second of a run is left for the next: more could have
      * happened in it than its page holds.
      */
-    public function fill(string $id, string $name, int $at, string $from, int $most, int $fails, string $zone): Filled
+    public function fill(string $id, string $name, int $at, string $from, int $most, int $fails): Filled
     {
         $size = $fails === 0 ? self::PAGE : 20; // somebody's endless commit message can make a page too big for us
         $found = []; // sha => moment, day and project

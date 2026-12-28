@@ -16,7 +16,9 @@ final readonly class Code
 
     public function changes(): int
     {
-        return $this->year->total($this->today);
+        $since = $this->readingSince(); // until all of it is read, only the days that are drawn
+
+        return $since === null ? $this->year->total($this->today) : $this->year->since($this->today, max(1, 1 + (int) round((strtotime($this->today) - (int) strtotime($since)) / 86400)));
     }
 
     /** Changes in other people's projects. */

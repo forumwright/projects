@@ -34,6 +34,12 @@ final class Year
         return self::of(substr((string) $row->last_on, 0, 10), $row->days === '' ? [] : array_map(intval(...), explode(',', (string) $row->days)));
     }
 
+    /** Whether it's still the same one. */
+    public function mark(): string
+    {
+        return substr(sha1($this->pack()), 0, 16);
+    }
+
     public function pack(): string
     {
         return $this->last.'|'.implode(',', $this->days);

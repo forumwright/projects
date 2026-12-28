@@ -2,16 +2,14 @@
 
 namespace Forumwright\Projects\Services;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use Forumwright\Projects\Answer;
 use Forumwright\Projects\Ask;
-use Forumwright\Projects\Filled;
 use Forumwright\Projects\Found;
 use Forumwright\Projects\Gone;
 use Forumwright\Projects\NoAnswer;
 use Forumwright\Projects\Pace;
 use Forumwright\Projects\Person;
+use Forumwright\Projects\Pushes;
 use Forumwright\Projects\Refused;
 use Forumwright\Projects\TakesKey;
 use Forumwright\Projects\Text;
@@ -27,8 +25,8 @@ final class Forgejo implements TakesKey
 {
     private const PAGE = 50;
 
-    /** Of one day's feed, or of the newest there is. */
-    private const PAGES = 12;
+    /** Of the newest they did, when we look for a project of theirs. */
+    private const PAGES = 8;
 
     private const NAME = '[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,99})';
 
@@ -40,9 +38,6 @@ final class Forgejo implements TakesKey
 
     /** The same for reading what's none of our business: code, packages, issues, messages. */
     private const READS = ['/user/repos?limit=1', '/packages/%s?limit=1', '/repos/issues/search?limit=1', '/notifications?limit=1', '/user/orgs?limit=1', '/admin/users?limit=1'];
-
-    /** More on one day isn't a person's work. */
-    private const BUSY = 10_000;
 
     public function __construct(private readonly Ask $ask, private readonly Pace $pace, public readonly string $host, private readonly string $label, public readonly string $kind = 'Forgejo', #[SensitiveParameter] private readonly ?string $secret = null) {}
 
@@ -72,7 +67,7 @@ final class Forgejo implements TakesKey
         return new self($this->ask, $this->pace, $this->host, $this->label, $this->kind, $key);
     }
 
-    public function wholeYear(): bool
+    public function unlimited(): bool
     {
         return true;
     }
@@ -238,71 +233,60 @@ final class Forgejo implements TakesKey
         return 0;
     }
 
-    /** What it calls contributions: pushes, issues, answers. With the key also the private ones, as numbers and nothing more. */
-    public function fill(string $id, string $name, int $at, string $from, int $most, int $fails, string $zone): Filled
+    /** From what it calls contributions. They say when something happened, but not what: a tag is one, and so is an answer. */
+    public function busy(string $name): ?array
     {
-        $days = [];
-        $there = new DateTimeZone($zone);
         $path = '/users/'.rawurlencode($name).'/heatmap';
-        foreach ($this->secret === null ? $this->read($path) : $this->mine($path) as $spot) {
-            if (is_int($spot['timestamp'] ?? null) && is_int($spot['contributions'] ?? null) && $spot['contributions'] > 0) {
-                $day = (new DateTimeImmutable('@'.$spot['timestamp']))->setTimezone($there)->format('Y-m-d');
-                $day < $from ?: $days[$day] = min(self::BUSY, ($days[$day] ?? 0) + min(self::BUSY, $spot['contributions']));
+        try {
+            $spots = $this->secret === null ? $this->read($path) : $this->mine($path);
+        } catch (Gone) {
+            return null; // switched off on this server
+        }
+        $days = [];
+        foreach ($spots as $spot) {
+            $at = $spot['timestamp'] ?? null;
+            if (is_int($at) && $at > 0 && $at < now()->getTimestamp() + 2 * 86400 && ($spot['contributions'] ?? 0) !== 0) {
+                foreach ([-14, 0, 14] as $away) { // as far as clocks on Earth are from UTC
+                    $days[gmdate('Y-m-d', $at + $away * 3600)] = true;
+                }
             }
         }
 
-        return new Filled($days, null);
+        return $days;
     }
 
-    public function pushed(string $name, string $day, int $fails = 0): array
+    public function pushed(string $name, string $day, Pushes $sofar, int $most): bool
     {
-        $out = []; // the project's number => changes
-        foreach ($this->feed($name, $fails === 0 ? self::PAGE : 10, '&date='.$day) as $did) {
-            // Each change gets into the main branch once. In another branch it would count now, and again when that one is merged.
-            if (($did['op_type'] ?? null) === 'commit_repo' && is_int($did['repo_id'] ?? null) && is_string($did['repo']['default_branch'] ?? null) && ($did['ref_name'] ?? null) === 'refs/heads/'.$did['repo']['default_branch']) {
-                $n = json_decode(is_string($did['content'] ?? null) ? $did['content'] : '', true)['Len'] ?? 0;
-                $out[$did['repo_id']] = ($out[$did['repo_id']] ?? 0) + (is_int($n) ? max(0, min(self::BUSY, $n)) : 0);
+        for ($n = 0; $n < $most; $n++) {
+            $path = '/users/'.rawurlencode($name).'/activities/feeds?only-performed-by=true&date='.$day.'&limit='.$sofar->size.'&page='.$sofar->page;
+            $answer = $this->secret === null ? self::good($this->once($path)) : $this->answers($path);
+            if ($sofar->add($answer->json() ?? throw new NoAnswer, $answer->number('x-total-count'))) {
+                return true;
             }
         }
 
-        return $out;
+        return false;
     }
 
     public function find(string $name, string $path): ?array
     {
-        foreach ($this->feed($name, self::PAGE, '', 8) as $did) {
-            $r = $did['repo'] ?? null;
-            if (is_array($r) && is_int($r['id'] ?? null) && is_string($r['full_name'] ?? null) && strcasecmp($r['full_name'], $path) === 0) {
-                return ['id' => (string) $r['id'], 'since' => self::moment($r['created_at'] ?? null)?->format('Y-m-d') ?? '2000-01-01', 'private' => ($r['private'] ?? true) !== false];
+        $read = 0;
+        for ($page = 1; $page <= self::PAGES; $page++) {
+            $answer = $this->answers('/users/'.rawurlencode($name).'/activities/feeds?only-performed-by=true&limit='.self::PAGE.'&page='.$page);
+            $said = $answer->json() ?? throw new NoAnswer;
+            foreach ($said as $did) {
+                $r = is_array($did) ? $did['repo'] ?? null : null;
+                if (is_array($r) && is_int($r['id'] ?? null) && is_string($r['full_name'] ?? null) && strcasecmp($r['full_name'], $path) === 0) {
+                    return ['id' => (string) $r['id'], 'since' => self::moment($r['created_at'] ?? null)?->format('Y-m-d') ?? '2000-01-01', 'private' => ($r['private'] ?? true) !== false];
+                }
+            }
+            $read += count($said);
+            if ($said === [] || $read >= ($answer->number('x-total-count') ?? PHP_INT_MAX)) { // a server can give less at once than we've asked for
+                return null;
             }
         }
 
         return null;
-    }
-
-    /**
-     * What they did, the newest first. While we read, something new can push the rest a place further, so each counts once by its number.
-     *
-     * @return \Generator<int, array<string, mixed>>
-     */
-    private function feed(string $name, int $size, string $which, int $pages = self::PAGES): \Generator
-    {
-        [$seen, $read] = [[], 0];
-        $pages = $pages * intdiv(self::PAGE, $size);
-        for ($page = 1; $page <= $pages; $page++) {
-            $answer = $this->answers('/users/'.rawurlencode($name).'/activities/feeds?only-performed-by=true&limit='.$size.$which.'&page='.$page);
-            $said = $answer->json() ?? throw new NoAnswer;
-            $read += count($said);
-            foreach ($said as $did) {
-                if (is_array($did) && is_int($did['id'] ?? null) && ! isset($seen[$did['id']])) {
-                    $seen[$did['id']] = true;
-                    yield $did;
-                }
-            }
-            if ($said === [] || $read >= ($answer->number('x-total-count') ?? PHP_INT_MAX)) { // a server can give less at once than we've asked for
-                return;
-            }
-        }
     }
 
     /** @return array<array-key, mixed> what everybody can read */

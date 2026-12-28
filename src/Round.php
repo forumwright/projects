@@ -2,6 +2,8 @@
 
 namespace Forumwright\Projects;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Forumwright\Members\Zones;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -34,6 +36,12 @@ final class Round
     /** Days a project may be missing before what its member has chosen for it is deleted, too. Nobody else sees it in the meantime. */
     private const MISSES = 3;
 
+    /** How private work is counted. A project that was counted by an older one is read again, day by day, and shows its number meanwhile. */
+    private const RULE = 1;
+
+    /** So much is asked for in one step at a server without a limit, and in the first look, when somebody is waiting. */
+    private const STEP = 6;
+
     /** Somebody else has it until then: a run that was killed gives it back by itself. */
     private const MINE = 120;
 
@@ -61,13 +69,13 @@ final class Round
             if ($n === 0) {
                 Cache::put(self::RAN, now()->getTimestamp(), 86400 * 7);
             }
-            $was = $account->next_at;
+            [$was, $wants] = [$account->next_at, $account->wants];
             $account->next_at = now()->addSeconds(self::MINE);
-            if (Account::query()->whereKey($account->id)->where('next_at', $was)->where('wants', $account->wants)->toBase()->update(['next_at' => $account->next_at, 'wants' => 0]) === 0) {
+            $this->wanted($account); // in the same moment, or it would be forgotten when this run is killed
+            if (Account::query()->whereKey($account->id)->where('next_at', $was)->where('wants', $wants)->toBase()->update($account->getDirty()) === 0) {
                 continue; // another run was quicker, or its member has just asked for something
             }
-            $account->syncOriginalAttribute('next_at'); // or putting it back to now looks like no change
-            $this->wanted($account);
+            $account->syncOriginal(); // or putting next_at back to now looks like no change
             $on = $this->step($account);
             Account::query()->whereKey($account->id)->where('wants', '>', 0)->toBase()->update(['next_at' => now()]); // asked for while we were at it
             if (! $on) {
@@ -107,9 +115,11 @@ final class Round
     {
         $wants = $account->wants;
         $account->wants = 0;
-        $account->syncOriginalAttribute('wants');
         if ($wants & (Account::WORK | Account::ALL)) {
             $account->fill(['work_to' => null, 'work_from' => null]); // there may be another project to count: from the beginning
+        }
+        if ($wants & Account::YEAR) {
+            $account->fill(['filled' => false, 'fill_to' => null, 'fill_from' => null, 'fill_at' => null, 'fill_part' => null, 'feed' => null]);
         }
         $account->stage = match (true) {
             ($wants & Account::ALL) > 0 => null,
@@ -176,7 +186,7 @@ final class Round
                 $account->next_at = now()->addDays($what === 'key' ? 1 : 7);
             }
         } else { // a minute, three, seven … up to a day, and a server without a limit is asked each hour
-            $account->next_at = now()->addMinutes(min($account->at()->wholeYear() ? 60 : 1440, 2 ** min(11, $account->fails) - 1));
+            $account->next_at = now()->addMinutes(min($account->at()->unlimited() ? 60 : 1440, 2 ** min(11, $account->fails) - 1));
         }
     }
 
@@ -198,13 +208,14 @@ final class Round
     /** A day later, more or less. When something was missing, a server without a limit is asked again soon. */
     private function next(Account $account): Carbon
     {
-        return $account->skipped && $account->at()->wholeYear() ? now()->addMinutes(random_int(50, 80)) : now()->addMinutes(random_int(20 * 60, 28 * 60));
+        return $account->skipped && $account->at()->unlimited() ? now()->addMinutes(random_int(50, 80)) : now()->addMinutes(random_int(20 * 60, 28 * 60));
     }
 
     private function person(Account $account): bool
     {
         $person = $account->asks()->again((string) $account->remote_id, $account->name);
         $account->fill(['name' => $person->name, 'state' => Account::PROVEN, 'gone_at' => null, 'stage' => 'list', 'page' => 1, 'round_at' => now(), 'skipped' => false]);
+        $account->fill(['work_to' => null, 'work_from' => null]); // what an earlier round has left begins with today again
         Repository::query()->where('account_id', $account->id)->where('fails', '>', 0)->update(['fails' => 0]);
 
         return true;
@@ -299,13 +310,138 @@ final class Round
 
     private function year(Account $account, int $most): bool
     {
+        $at = $account->asks();
+
+        return match (true) {
+            $at instanceof SearchesWork => $this->searched($account, $at, $most),
+            $at instanceof TellsPushes => $this->pushed($account, $at, min(self::STEP, 3 * $most)),
+            default => false,
+        };
+    }
+
+    /** A year from what was pushed: a day of the server's after the other, from today back. A day of ours is complete when the ones beside it are read, too. */
+    private function pushed(Account $account, TellsPushes $at, int $most): bool
+    {
+        $today = gmdate('Y-m-d', now()->getTimestamp());
+        if ($account->fill_at === null) {
+            if ($account->filled && $account->counted !== Year::read($account->id)?->mark()) { // counted in another way: by 0.1.0, after going back to it
+                DB::table('forumwright_projects_years')->where('account_id', $account->id)->delete();
+                $account->filled = false;
+            }
+            $since = Year::back($account->day('swept_on') ?? $today, 3); // from the day the last one began: it can have taken long
+            $account->fill(['fill_to' => Year::back($today, -1), 'fill_at' => self::noon(Year::back($today, -1)), 'fill_part' => [], 'fill_from' => max(Year::back($today, Year::DAYS - 1), $account->filled ? $since : ''), 'swept_on' => $today]);
+        }
+        [$to, $from, $part, $day] = [(string) $account->day('fill_to'), (string) $account->day('fill_from'), $account->fill_part ?? [], (string) $account->fill_at?->utc()->format('Y-m-d')];
+        $end = Year::back($from, 2);
+        $zone = new DateTimeZone($this->zones->of($account->user));
+        [$day, $why] = $this->days($account, $at, 'year', $day, $end, $most, function (string $day, Pushes $of) use (&$part, $zone): void {
+            foreach ($of->changes(true) as [, $when, $n]) {
+                $its = (new DateTimeImmutable('@'.$when))->setTimezone($zone)->format('Y-m-d');
+                $part[$its] = ($part[$its] ?? 0) + $n;
+            }
+        });
+        $down = $day < $end ? $from : max($from, Year::back($day, -3)); // everything the server has after $day is known
+        $this->write($account, $down, $to, $part, $day < $end);
+        $account->counted = Year::read($account->id)?->mark();
+        $day < $end ?: $account->fill_at = self::noon($day);
+        if ($why instanceof Gone && $account->fails >= self::FAILS) { // it has no such list: then there's no year to read for now. The next round begins where this one did
+            $account->fill(['fill_to' => null, 'fill_from' => null, 'fill_at' => null, 'fill_part' => null, 'filled' => true, 'skipped' => true, 'stage' => 'work', 'swept_on' => Year::back($from, -3)]);
+        } elseif ($why !== null) {
+            throw $why;
+        }
+
+        return true;
+    }
+
+    /**
+     * Days of the server's, the newest first, as far as the questions go. What's been read before something goes wrong stays.
+     *
+     * @param  \Closure(string, Pushes|null): void  $each  a day that's complete, and what was pushed on it
+     * @return array{0: string, 1: Wait|Gone|Refused|NoAnswer|null} where to go on, a day before $end when that's all, and what went wrong
+     */
+    private function days(Account $account, TellsPushes $at, string $for, string $day, string $end, int $most, \Closure $each, bool $quiet = false): array
+    {
+        $busy = $at->busy($account->name);
+        $aside = null;
+        for (; $day >= $end; $day = Year::back($day, 1)) {
+            if ($busy !== null && ! isset($busy[$day])) {
+                $quiet && $each($day, null);
+
+                continue;
+            }
+            try {
+                [$sofar, $most] = $this->day($account, $at, $day, $for, $most);
+            } catch (Wait|Gone|Refused|NoAnswer $e) {
+                if ($aside === null && $e instanceof NoAnswer && $account->fails >= self::FAILS) {
+                    $aside = $day; // is it only this one? The day before will tell
+
+                    continue;
+                }
+
+                return [$aside ?? $day, $e];
+            }
+            if ($aside !== null) { // it is: that one counts for nothing, and the rest goes on
+                [$account->skipped, $aside] = [true, null];
+            }
+            if ($sofar === null) {
+                break;
+            }
+            $each($day, $sofar);
+        }
+        $account->skipped = $account->skipped || $aside !== null;
+
+        return [$day, null];
+    }
+
+    /**
+     * One of the server's days, or as much of it as there are questions left.
+     *
+     * @return array{0: Pushes|null, 1: int} null when there's more of it: the next step goes on there
+     */
+    private function day(Account $account, TellsPushes $at, string $day, string $for, int $most): array
+    {
+        $sofar = Pushes::on($day, $for, $account->feed);
+        if ($most < 1) {
+            return [null, 0];
+        }
+        $page = $sofar->page;
+        if ($account->trouble === 'silent') {
+            $sofar->smaller();
+        }
+        $all = $at->pushed($account->name, $day, $sofar, $most);
+        $account->feed = $all ? null : $sofar->keep();
+
+        return [$all ? $sofar : null, $all ? $most - max(1, $sofar->page - $page) : 0];
+    }
+
+    private static function noon(string $day): Carbon
+    {
+        return Carbon::parse($day.' 12:00:00', 'UTC');
+    }
+
+    /**
+     * Days go into the year once they're complete. Until then they're kept beside it, and a run that's cut off counts nothing twice.
+     *
+     * @param  array<string, int>  $part
+     */
+    private function write(Account $account, string $down, string $to, array $part, bool $end): void
+    {
+        if ($down <= $to) {
+            DB::transaction(fn () => (Year::read($account->id) ?? Year::of($to))->with($down, $to, $part)->keep($account));
+        }
+        $account->fill($end ? ['fill_to' => null, 'fill_from' => null, 'fill_at' => null, 'fill_part' => null, 'filled' => true, 'stage' => 'work']
+            : ['fill_to' => min($to, Year::back($down, 1)), 'fill_part' => array_filter($part, fn (string $day): bool => $day < $down, ARRAY_FILTER_USE_KEY)]);
+    }
+
+    private function searched(Account $account, SearchesWork $at, int $most): bool
+    {
         $today = gmdate('Y-m-d', now()->getTimestamp());
         if ($account->fill_at === null) {
             $sweep = $account->filled && ($account->swept_on === null || $account->day('swept_on') <= Year::back($today, 7));
             $since = $account->looked_at === null ? $today : Year::back($account->looked_at->utc()->format('Y-m-d'), 7); // after a long break, everything since then
             $account->fill([
                 'fill_to' => Year::back($today, -1), 'fill_at' => now()->utc()->addDay()->endOfDay(), 'fill_part' => [], // it's tomorrow already for some
-                'fill_from' => ! $account->filled || $account->at()->wholeYear() ? Year::back($today, Year::DAYS - 1) : max(Year::back($today, Year::DAYS - 1), min($since, Year::back($today, $sweep ? 35 : 7))),
+                'fill_from' => ! $account->filled ? Year::back($today, Year::DAYS - 1) : max(Year::back($today, Year::DAYS - 1), min($since, Year::back($today, $sweep ? 35 : 7))),
             ]);
             if ($sweep || ! $account->filled) {
                 $account->swept_on = $today;
@@ -313,16 +449,11 @@ final class Round
         }
         [$to, $from] = [(string) $account->day('fill_to'), (string) $account->day('fill_from')];
         try {
-            $filled = $account->asks()->fill((string) $account->remote_id, $account->name, (int) $account->fill_at?->getTimestamp(), $from, $most, $account->trouble === 'silent' ? $account->fails : 0, $this->zones->of($account->user));
+            $filled = $at->fill((string) $account->remote_id, $account->name, (int) $account->fill_at?->getTimestamp(), $from, $most, $account->trouble === 'silent' ? $account->fails : 0);
         } catch (Renamed $e) {
             $account->name = $e->name;
 
             return true;
-        } catch (Gone $e) {
-            if ($account->filled && (Year::read($account->id)?->all() ?? []) !== []) {
-                throw $e; // what we have stays
-            }
-            $filled = new Filled([], null); // some servers have this switched off: then there's no year to read
         }
         if ($filled->at === $account->fill_at?->getTimestamp()) {
             return false; // it needs a run of its own
@@ -331,22 +462,15 @@ final class Round
         foreach ($filled->days as $day => $n) {
             $part[$day] = ($part[$day] ?? 0) + $n;
         }
-        // A day goes into the year once it's complete. Until then it's kept beside it, and a run that's cut off counts nothing twice.
         $down = $filled->at === null ? $from : max($from, Filled::whole($filled->at));
-        if ($down <= $to) {
-            DB::transaction(fn () => (Year::read($account->id) ?? Year::of($to))->with($down, $to, $part)->keep($account));
-        }
-        $this->note($account, array_values($filled->projects), false);
-        if ($filled->at === null) {
-            $account->fill(['fill_to' => null, 'fill_from' => null, 'fill_at' => null, 'fill_part' => null, 'filled' => true, 'stage' => 'work']);
-        } else {
-            $account->fill(['fill_at' => Carbon::createFromTimestamp($filled->at, 'UTC'), 'fill_to' => min($to, Year::back($down, 1)), 'fill_part' => array_filter($part, fn (string $day): bool => $day < $down, ARRAY_FILTER_USE_KEY)]);
-        }
+        $this->note($account, array_values($filled->projects), false); // first, while the account isn't marked as read: that's when what we've come across counts
+        $this->write($account, $down, $to, $part, $filled->at === null);
+        $filled->at === null ?: $account->fill_at = Carbon::createFromTimestamp($filled->at, 'UTC');
 
         return true;
     }
 
-    /** Private projects that count for one that's shown: a day in each step, from today back to where they began. Each day is replaced, never added to. */
+    /** Private projects that count for one that's shown: a few days in each step, from today back to where they began. Each day is replaced, never added to. */
     private function work(Account $account): bool
     {
         $for = Repository::query()->where('user_id', $account->user_id)->where('work_account', $account->id)->get();
@@ -358,35 +482,34 @@ final class Round
             return true;
         }
         if ($account->work_to === null || $account->work_from === null) {
-            $new = $for->where('work_done', false)->map(fn (Repository $r): string => Year::back(substr((string) $r->work_since, 0, 10), 1));
+            $new = $for->filter(fn (Repository $r): bool => ! $r->work_done || $r->work_rule < self::RULE)->map(fn (Repository $r): string => Year::back(substr((string) $r->work_since, 0, 10), 1));
             $since = $account->looked_at === null ? $today : $account->looked_at->utc()->format('Y-m-d');
             $account->fill(['work_to' => Year::back($today, -1), 'work_from' => max(Year::back($today, Year::DAYS - 1), min(Year::back($since, 2), $new->min() ?? $today))]);
         }
-        $year = Year::read($account->id);
         [$day, $from] = [(string) $account->day('work_to'), (string) $account->day('work_from')];
-        $asked = null;
-        while ($day >= $from && $asked === null) {
-            $quiet = $year !== null && $year->at($day) + $year->at(Year::back($day, 1)) + $year->at(Year::back($day, -1)) === 0; // their day isn't always the server's
-            $asked = $quiet ? null : $at->pushed($account->name, $day, $account->trouble === 'silent' ? $account->fails : 0);
-            foreach ($for as $r) {
-                $r->work = ($r->work === null ? Year::of($day) : Year::unpack($r->work))->with($day, $day, [$day => $asked[(int) $r->work_id] ?? 0])->pack();
+        [$day, $why] = $this->days($account, $at, 'work', $day, $from, self::STEP, function (string $day, ?Pushes $of) use ($for): void {
+            $has = [];
+            foreach ($of?->changes(false) ?? [] as [$project, , $n]) {
+                $has[$project] = ($has[$project] ?? 0) + $n;
             }
-            $day = Year::back($day, 1);
-        }
+            foreach ($for as $r) {
+                $r->work = ($r->work === null ? Year::of($day) : Year::unpack($r->work))->with($day, $day, [$day => $has[(int) $r->work_id] ?? 0])->pack();
+            }
+        }, true);
         $done = $day < $from;
         foreach ($for as $r) { // only when it's still the same one: they can change it while we ask
-            Repository::query()->whereKey($r->id)->where('work_account', $r->work_account)->where('work_id', $r->work_id)->update(['work' => $r->work] + ($done ? ['work_done' => true] : []));
+            Repository::query()->whereKey($r->id)->where('work_account', $r->work_account)->where('work_id', $r->work_id)->update(['work' => $r->work] + ($done ? ['work_done' => true, 'work_rule' => self::RULE] : []));
         }
         $account->fill($done ? ['work_to' => null, 'work_from' => null, 'stage' => 'rest'] : ['work_to' => $day]);
 
-        return true;
+        return $why === null ? true : throw $why;
     }
 
     private function rest(Account $account): bool
     {
         $but = Repository::query()->where('account_id', $account->id)->where('own', false)->where('role', Repository::MADE)->where('shown', true)->pluck('path')->map(fn (string $p): string => explode('/', $p, 2)[0])->unique()->values()->all();
         $new = Repository::query()->where('account_id', $account->id)->where('shown', true)->whereNull('asked_at')->where('fails', '<', self::FAILS)->exists(); // picked while we were reading
-        $account->fill(['elsewhere' => $account->asks()->elsewhere($account->name, Year::back(gmdate('Y-m-d', now()->getTimestamp()), 364), $but), 'stage' => null, 'looked_at' => $account->skipped ? $account->looked_at : now(), 'next_at' => $this->next($account)]);
+        $account->fill(['elsewhere' => $account->asks()->elsewhere($account->name, Year::back(gmdate('Y-m-d', now()->getTimestamp()), 364), $but), 'stage' => null, 'looked_at' => $account->skipped ? $account->looked_at : ($account->round_at ?? now()), 'next_at' => $this->next($account)]);
         if ($new) {
             $account->stage = 'details';
         }

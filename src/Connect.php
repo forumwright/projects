@@ -69,10 +69,10 @@ final class Connect
         if ($account->remote_id === null ? strcasecmp($person->name, $account->name) !== 0 : $person->id !== $account->remote_id) {
             throw self::no('key.other', ['name' => $person->name, 'wanted' => $account->name], 'key');
         }
+        [$new, $sees] = [$account->state === Account::WAITING, $account->secret === null ? Account::YEAR : 0];
         $account->lock($key);
-        $new = $account->state === Account::WAITING;
         $this->claim($member, $account, $person, $new);
-        $new ?: Round::soon($account, Account::ALL);
+        $new ?: Round::soon($account, Account::ALL | $sees);
     }
 
     /** It's theirs. Whoever has shown that last has it now: an account can change hands, and a proof that's old says little. */

@@ -30,22 +30,11 @@ interface Service
     /** The service as somebody with this key sees it. */
     public function as(#[\SensitiveParameter] ?string $key): self;
 
-    /** It gives a whole year in one answer. */
-    public function wholeYear(): bool;
+    /** Nobody else needs its questions, so it can be asked more often. */
+    public function unlimited(): bool;
 
     /** @return array{0: list<Found>, 1: bool} their own projects, and whether there's another page */
     public function projects(string $name, int $page): array;
-
-    /**
-     * Work from a moment back to the day $from, both included, as far as $most questions go.
-     *
-     * @param  int  $at  in UTC
-     * @param  int  $fails  how often this has failed in a row: then it asks for less at once, and is less picky
-     * @param  string  $zone  the member's, where the service only knows moments
-     *
-     * @throws Renamed
-     */
-    public function fill(string $id, string $name, int $at, string $from, int $most, int $fails, string $zone): Filled;
 
     public function project(string $path): Found;
 

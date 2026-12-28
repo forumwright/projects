@@ -32,7 +32,7 @@ return [
     'no_versions' => 'No versions yet.',
     'projects' => 'Projects',
     'show_all' => 'All :n',
-    'part' => ['made' => 'Made it', 'helps' => 'Helps', 'copy' => 'A copy'],
+    'part' => ['made' => 'Made it', 'helps' => 'Helps', 'copy' => 'A copy', 'reading' => 'Still being read'],
     'put_in' => ':n change put in|:n changes put in',
     'languages' => 'Languages',
     'languages_word' => 'language|languages',
