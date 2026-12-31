@@ -1,5 +1,10 @@
 # What changed
 
+## 0.1.4
+
+- The page with everybody's projects, and the block with what was worked on last, left out what somebody had made in an organization. Now each project that says "Made it" on its member's code page can stand there, too. Who sees which one stays as each member has said, and what they hide stays hidden
+- On a phone, the tabs on a code page go on in a second row. Before, the last ones were cut off, and people had to push them sideways
+
 ## 0.1.3
 
 - A block for the page builder: what was worked on last, what some members show, or projects you pick. As cards or one below the other, with whose each project is

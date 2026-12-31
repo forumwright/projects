@@ -86,13 +86,16 @@ final class Everybody
     }
 
     /**
-     * Only what its member has made, the last one worked on first: a big project that many help with would always be on top.
+     * Only what its member has made, the last one worked on first: a big project that many help with would always be on top. It's what says "Made it" on
+     * their code page, the same rule as in Repository::part(): their own that's no copy, and one in an organization that's mostly their work.
      *
      * @return Builder<Repository>
      */
     private function made(?User $viewer): Builder
     {
-        return $this->for($viewer)->where('forumwright_projects_repositories.own', true)->where('forumwright_projects_repositories.copy', false)->whereNotNull('forumwright_projects_repositories.pushed_at')
+        return $this->for($viewer)->whereNotNull('forumwright_projects_repositories.pushed_at')
+            ->where(fn (Builder $q) => $q->where(fn (Builder $q) => $q->where('forumwright_projects_repositories.own', true)->where('forumwright_projects_repositories.copy', false))
+                ->orWhere(fn (Builder $q) => $q->where('forumwright_projects_repositories.own', false)->where('forumwright_projects_repositories.role', Repository::MADE)))
             ->orderByDesc('forumwright_projects_repositories.pushed_at')->orderByDesc('forumwright_projects_repositories.id');
     }
 

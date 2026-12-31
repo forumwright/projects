@@ -53,8 +53,3 @@ document.addEventListener('pointerdown', (e) => {
     };
     addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
 });
-
-for (const nav of document.querySelectorAll('.pj-tabs')) {
-    const on = nav.querySelector('[aria-current]');
-    if (on) { nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2; }
-}
