@@ -552,7 +552,7 @@ final class Round
             return; // nothing gets on a page that others see already before its member has looked at it
         }
         $all = Repository::query()->where('account_id', $account->id)->orderByDesc('changes')->orderByRaw('case when pushed_at is null then 1 else 0 end')->orderByDesc('pushed_at')->orderBy('id')->limit(60)->get();
-        $pick = $all->filter(fn (Repository $r): bool => ! $r->copy && ! str_starts_with($r->name(), '.') && strcasecmp($r->name(), $account->name) !== 0)->take(8)->values();
+        $pick = $all->filter(fn (Repository $r): bool => ! $r->copy && ! str_starts_with($r->folder(), '.') && strcasecmp($r->folder(), $account->name) !== 0)->take(8)->values();
         foreach ($pick as $i => $r) {
             $r->update(['shown' => true, 'place' => $i + 1]);
         }

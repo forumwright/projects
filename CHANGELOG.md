@@ -1,5 +1,15 @@
 # What changed
 
+## 0.1.3
+
+- A block for the page builder: what was worked on last, what some members show, or projects you pick. As cards or one below the other, with whose each project is
+- A page with everybody's projects, at `/code`. It's in the site's sitemap as soon as there's a project that everybody may see
+- Both follow what each member has said about who sees their projects. The list is made for each visitor and never kept for the next one: somebody who's blocked, or isn't a connection, doesn't see what they wouldn't see on the code page
+- A project without a title of its own gets one from its folder: "social-groups" is "Social Groups". A title the member has given stays as it is
+- Descriptions come without their links and what only leads to them, such as "Docs: https://…". The project itself is the link
+- In a community that's closed to visitors, or not open yet, code pages lost their look and their buttons, for members as well. They're back
+- Code pages begin where the site's logo does, as all other pages do
+
 ## 0.1.2
 
 - Members can give a server they connected a name of their own, in their settings under Code. It shows instead of the address; the link still leads there, and the address shows when somebody points at the name. Names that look like another service or like somebody else's address are turned away, and GitHub, GitLab.com, Codeberg and Gitea.com keep their own

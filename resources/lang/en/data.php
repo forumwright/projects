@@ -11,7 +11,7 @@ return [
             'We don’t keep email addresses, the words of changes, or pictures from there.',
             'Where a service allows it, members can add a key that can only read what they did. Then private work counts, too: only how many changes on which day, never the names, addresses or contents of private projects. The key is kept encrypted, goes only to that service, and is deleted when it’s disconnected.',
             'Our server asks. Your own browser never contacts these services when you look at a code page.',
-            'Members decide what shows and who sees it. Disconnecting deletes everything right away. When a service stops knowing an account, what we’ve read is deleted after 30 days.',
+            'Members decide what shows and who sees it. This community can show the same projects on other pages, too, always to the same people only. Disconnecting deletes everything right away. When a service stops knowing an account, what we’ve read is deleted after 30 days.',
         ],
     ],
 ];

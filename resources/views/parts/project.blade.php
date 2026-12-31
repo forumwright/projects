@@ -1,5 +1,5 @@
 @php use Forumwright\Projects\{Repository, Say}; $part = $p->part(); $v = ($p->versions ?? [])[0] ?? null; $private = $p->privately($code->today); @endphp
 <li><div class="pj-top"><a href="{{ $p->account->at()->url($p->path) }}" rel="nofollow ugc noopener" target="_blank"><bdi>{{ $p->name() }}</bdi></a>@if ($part !== null)<span class="pj-chip {{ $part === Repository::MADE ? 'is-made' : 'is-wait' }}">{{ __('projects::page.part.'.$part) }}</span>@endif</div>
-    @if ($p->about !== null)<p class="pj-about"><bdi>{{ $p->about }}</bdi></p>@endif
+    @php $about = $p->says(); @endphp @if ($about !== null)<p class="pj-about"><bdi>{{ $about }}</bdi></p>@endif
     <p class="pj-meta">@if ($p->language !== null)<span><i class="pj-dot" style="--c: {{ Say::color($p->language) }}" aria-hidden="true"></i>{{ $p->language }}</span>@endif @if ($part === Repository::HELPS)<span>{{ Say::many('page.put_in', $p->changes) }}</span>@elseif ($v !== null)<span><bdi>{{ $v[0] }}</bdi> · {{ Say::day(\Illuminate\Support\Carbon::parse($v[1])) }}</span>@endif</p>
     @if ($private !== null && $private > 0)<p class="pj-meta pj-priv"><span><x-fw::icon name="lock" size="15" />{{ Say::many('page.private', $private) }}</span></p>@endif</li>

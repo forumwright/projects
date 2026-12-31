@@ -2,6 +2,7 @@
 
 namespace Forumwright\Projects;
 
+use Forumwright\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -37,6 +38,7 @@ use Illuminate\Support\Carbon;
  * @property bool $work_done
  * @property int $work_rule
  * @property-read Account $account
+ * @property-read User $user
  */
 final class Repository extends Model
 {
@@ -72,15 +74,33 @@ final class Repository extends Model
         return $this->belongsTo(Account::class);
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function owner(): string
     {
         return explode('/', $this->path, 2)[0];
     }
 
-    /** What it's called on the page: the member's words, or the name in its address. */
+    /** The last part of its address: "social-groups". */
+    public function folder(): string
+    {
+        return explode('/', $this->path, 2)[1] ?? $this->path;
+    }
+
+    /** What it's called on the page: the member's words, or a title made from its folder. */
     public function name(): string
     {
-        return $this->title ?? (explode('/', $this->path, 2)[1] ?? $this->path);
+        return $this->title ?? Text::title($this->folder());
+    }
+
+    /** What it's about, without links. */
+    public function says(): ?string
+    {
+        return Text::linkless($this->about);
     }
 
     /** Changes of the last year in the private project that counts for this one, once they've been read. */

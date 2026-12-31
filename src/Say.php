@@ -50,12 +50,18 @@ final class Say
         return new HtmlString($a->called !== null ? e($a->called) : str_replace('.', '.<wbr>', e($a->label())));
     }
 
-    /** "ernestdefoe · 8 projects": when it needs two lines, the number stays with its word. */
+    /** "maralind · 8 projects": when it needs two lines, the number stays with its word. */
     public static function together(string $line): string
     {
         $at = strrpos($line, ' · ');
 
         return $at === false ? $line : substr($line, 0, $at + 4).str_replace(' ', "\u{A0}", substr($line, $at + 4));
+    }
+
+    /** For the sign on a card: the first letter or number of a name, whatever stands before it. */
+    public static function first(string $name): string
+    {
+        return preg_match('/[\p{L}\p{N}]\p{M}*/u', $name, $m) === 1 ? mb_strtoupper($m[0]) : '#';
     }
 
     /** Each project has a color of its own: the first eight on a page never share one. */

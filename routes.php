@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 $handle = '[A-Za-z0-9_]{1,30}';
 
 Route::get('/@{handle}/code', [CodeController::class, 'show'])->where('handle', $handle)->name('projects.of');
+Route::get('/code', [CodeController::class, 'all'])->name('projects.all');
 Route::get('/code/{word}', [CodeController::class, 'address'])->where('word', '[0-9a-zA-Z]{8}')->middleware('throttle:60,1,forumwright-projects-address')->name('projects.address');
 Route::get('/projects/files/{what}/{mark}', FilesController::class)->whereIn('what', ['look', 'script'])->where('mark', '[0-9a-f]+')
     ->withoutMiddleware('web') // the same for everybody: no session, no cookie

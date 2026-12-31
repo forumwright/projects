@@ -85,7 +85,7 @@ return [
         'done' => 'Found. We’re counting, that takes a few minutes.',
     ],
     'sees_title' => 'Who sees it',
-    'sees_help' => 'The card on your profile and your code page.',
+    'sees_help' => 'The card on your profile, your code page, and your projects where this community shows them on other pages.',
     'sees_everyone' => 'Everyone, also people who aren’t signed in. Nothing shows before you’ve looked at it.',
     'sees_first' => 'Nothing shows before you’ve looked at it.',
     'sees' => ['everyone' => 'Everyone', 'members' => 'Members', 'connections' => 'Connections', 'me' => 'Only me'],

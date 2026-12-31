@@ -1,6 +1,7 @@
 <?php
 
 use Forumwright\Extend\Admin;
+use Forumwright\Extend\Block;
 use Forumwright\Extend\Livewire;
 use Forumwright\Extend\Locales;
 use Forumwright\Extend\Permission;
@@ -11,6 +12,7 @@ use Forumwright\Extend\Settings;
 use Forumwright\Extend\View;
 use Forumwright\Projects\Admin\Overview;
 use Forumwright\Projects\MembersData;
+use Forumwright\Projects\OnPage;
 use Forumwright\Projects\OnProfile;
 use Forumwright\Projects\Pages\Own;
 use Forumwright\Projects\Round;
@@ -18,12 +20,14 @@ use Forumwright\Projects\Start;
 use Forumwright\Projects\Sweep;
 use Illuminate\Console\Scheduling\Schedule as Scheduler;
 
-$right = (require __DIR__.'/resources/lang/en/admin.php')['right']; // core shows a permission's words as they are, without translating them
+$words = require __DIR__.'/resources/lang/en/admin.php'; // core shows these as they are, without translating them
+$right = $words['right'];
 
 return [
     new Start,
 
-    (new Routes('web'))->file(__DIR__.'/routes.php'),
+    // Without a session nobody is let into a closed community, members neither. These two files have nothing about anybody in them.
+    (new Routes('web'))->file(__DIR__.'/routes.php')->openWhenClosed('projects.file', $words['files_open'], beforeOpening: true),
 
     (new View)->namespace('projects', __DIR__.'/resources/views')->icons('projects', [
         'folder' => 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
@@ -39,6 +43,8 @@ return [
     new Locales(__DIR__.'/resources/lang', 'projects'),
 
     (new Livewire)->component('forumwright-projects-own', Own::class),
+
+    (new Block)->add(OnPage::class),
 
     (new Admin)->page(Overview::class),
 

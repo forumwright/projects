@@ -2,7 +2,7 @@
 
 <p align="center"><strong>What your members build, on their profile.</strong><br>A year of work, their projects, languages and newest versions, straight from GitHub, Forgejo, Gitea and Codeberg.</p>
 
-<p align="center"><a href="https://forumwright.com">Forumwright</a> · <a href="https://community.forumwright.com">Our community</a> · <a href="CHANGELOG.md">What changed</a> · <a href="https://community.forumwright.com/t/support">Help</a></p>
+<p align="center"><a href="https://forumwright.com">Forumwright</a> · <a href="https://community.forumwright.com">Our community</a> · <a href="CHANGELOG.md">What changed</a> · <a href="https://community.forumwright.com/t/extensions">Help</a></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/forumwright/projects/main/.github/pictures/code-dark.webp"><img src="https://raw.githubusercontent.com/forumwright/projects/main/.github/pictures/code.webp" alt="A member's code page: their name on a dark band with the changes of a year, a square for each day, the newest versions, their projects and the languages they write" width="860"></picture></p>
 
@@ -14,7 +14,8 @@
 - **Newest versions** of what they've made, and the languages they write.
 - **Proven accounts.** At GitHub, at Codeberg, and at the Forgejo and Gitea servers you name.
 - **Private work as a number.** Members can add a key that only reads what they did. Then private work counts, too: how much, never what or where. One private project can count for a public one.
-- **Members decide.** Which projects show, in which order, under which title, and who sees them: everyone, members, their connections, or nobody yet.
+- **A block for your homepage.** What was worked on last, what some members show, or projects you pick: as cards or one below the other, with whose they are. A page with everybody's projects is behind it.
+- **Members decide.** Which projects show, in which order, under which title, and who sees them: everyone, members, their connections, or nobody yet. That counts for the block and the page with everybody's projects, too: each visitor gets a list of their own.
 - **On the phone, in the dark, from right to left**, and with a keyboard or a screen reader.
 
 ## Connected in two minutes
@@ -45,6 +46,8 @@ composer require forumwright/projects
 ```
 
 Then turn it on under **Admin → Extensions**. Members find it in their settings, under **Code**. Your own page is **Admin → Extensions → Projects**: whether everything works, who has connected an account, and which services there are. To add your own Forgejo or Gitea, type its address there.
+
+The block is in the page builder, under "Live from your community": **Admin → Pages**, open your home page, add **Projects**. The page with all of them is at `/code`.
 
 ## What it keeps
 

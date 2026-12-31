@@ -7,6 +7,7 @@ use Forumwright\Models\User;
 use Forumwright\Profiles\Dossiers;
 use Forumwright\Projects\Account;
 use Forumwright\Projects\Connect;
+use Forumwright\Projects\Everybody;
 use Forumwright\Projects\Member;
 use Forumwright\Projects\Shown;
 use Illuminate\Contracts\View\View;
@@ -28,6 +29,16 @@ final class CodeController extends Controller
         $code = $shown->to($viewer, $user) ?? abort(404);
 
         return view('projects::page', ['user' => $user, 'code' => $code, 'about' => self::about($dossiers, $user, $viewer)]);
+    }
+
+    /** Everybody's projects, as far as this visitor may see them: where the page builder's block leads. */
+    public function all(Request $request, Everybody $everybody): View
+    {
+        $viewer = self::viewer($request);
+        $projects = $everybody->all($viewer);
+        abort_if($projects->isEmpty() && $projects->currentPage() > 1, 404);
+
+        return view('projects::everybody', ['projects' => $projects, 'members' => $projects->isEmpty() ? 0 : $everybody->members($viewer)]);
     }
 
     /** The short address somebody has on their profile elsewhere. It leads to their code page, or to their profile while there's none. */

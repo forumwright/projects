@@ -14,7 +14,7 @@
     "homepage": "https://forumwright.com",
     "support": {
         "issues": "https://community.forumwright.com/t/bugs",
-        "forum": "https://community.forumwright.com/",
+        "forum": "https://community.forumwright.com/t/extensions",
         "source": "https://github.com/forumwright/projects"
     },
     "autoload": {
@@ -30,6 +30,7 @@
             "adds": [
                 "A code page for each member: a year of work, projects, languages, newest versions",
                 "A card with the same on their profile",
+                "A block for the page builder with members' projects, and a page with all of them",
                 "Accounts that are proven: GitHub, Codeberg, and the Forgejo and Gitea servers you name",
                 "Private work as a number and nothing more, for members who want that",
                 "Whether somebody made a project or helps with it, worked out and never typed in",

@@ -2,6 +2,8 @@
 
 return [
     'title' => 'Projects',
+    // Beside the switch that closes the community: what still answers then, and why.
+    'files_open' => 'How code pages look, and what makes their buttons work. Two files, the same for everybody. The pages themselves stay closed.',
     'right' => ['Set up Projects', 'Which services members can connect, and taking a code page off a profile. In the admin.'],
     'hero' => [
         'none' => 'Nobody shows their code yet',
